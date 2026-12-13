@@ -114,7 +114,7 @@ describe("podcast subscriptions", () => {
   });
   it("rejects episode scheduling beyond capacity, unavailable keys and disabled processing", async () => {
     const subscription = await store.follow("alice", feed(3), "three", options);
-    outstanding.mockReturnValue(10);
+    outstanding.mockReturnValue(15);
     await expect(
       store.scheduleEpisode("alice", subscription.id, "episode-2", options),
     ).rejects.toThrow("series.errorLimit");
@@ -251,7 +251,7 @@ describe("podcast subscriptions", () => {
 describe("subscription limits", () => {
   it("uses saved pending episodes to recognize new undated entries while limit-paused", async () => {
     await store.follow("alice", feed(1), "none", options);
-    outstanding.mockReturnValue(10);
+    outstanding.mockReturnValue(15);
     fetchFeed.mockResolvedValue(feed(3));
     await store.check("alice");
     const shortenedFeed = feed(4);
@@ -286,14 +286,14 @@ describe("subscription limits", () => {
         (_username, ids: string[]) => ids.filter((id) => !read.has(id)).length,
       );
       await store.follow("alice", feed(1), "none", options);
-      fetchFeed.mockResolvedValue(missedFeed(11));
+      fetchFeed.mockResolvedValue(missedFeed(16));
       await store.check("alice");
       expect(store.list("alice")[0]?.pauseReason).toBe("limit");
 
-      fetchFeed.mockResolvedValue(missedFeed(21));
+      fetchFeed.mockResolvedValue(missedFeed(26));
       await store.check("alice");
       await store.check("alice");
-      expect(enqueue).toHaveBeenCalledTimes(10);
+      expect(enqueue).toHaveBeenCalledTimes(15);
       expect(store.list("alice")[0]?.pending).toHaveLength(10);
       expect(store.list("alice")[0]?.checkedAt).toBeDefined();
       fetchFeed.mockRejectedValueOnce(new Error("Feed offline"));
@@ -307,51 +307,51 @@ describe("subscription limits", () => {
       await store.check("alice");
 
       expect(enqueue.mock.calls.map((call) => call[1].key)).toEqual([
-        "episode-12",
-        "episode-13",
-        "episode-14",
-        "episode-15",
-        "episode-16",
-        "episode-17",
-        "episode-18",
-        "episode-19",
-      ]);
-      expect(
-        store.list("alice")[0]?.pending.map((episode) => episode.key),
-      ).toEqual(["episode-20", "episode-21"]);
-      expect(store.list("alice")[0]?.pauseReason).toBe("limit");
-
-      const restarted = createStore();
-      await restarted.load(["alice"]);
-      // The saved backlog remains available even when the publisher removes it from RSS.
-      const shortenedFeed = missedFeed(22);
-      shortenedFeed.episodes = shortenedFeed.episodes.slice(0, 1);
-      shortenedFeed.episodes.push(...feed(1).episodes);
-      fetchFeed.mockResolvedValue(shortenedFeed);
-      for (let episode = 12; episode <= 19; episode += 1) {
-        read.add(`episode-${episode}`);
-      }
-      await restarted.check("alice");
-
-      expect(enqueue.mock.calls.map((call) => call[1].key)).toEqual([
-        "episode-12",
-        "episode-13",
-        "episode-14",
-        "episode-15",
-        "episode-16",
         "episode-17",
         "episode-18",
         "episode-19",
         "episode-20",
         "episode-21",
         "episode-22",
+        "episode-23",
+        "episode-24",
+      ]);
+      expect(
+        store.list("alice")[0]?.pending.map((episode) => episode.key),
+      ).toEqual(["episode-25", "episode-26"]);
+      expect(store.list("alice")[0]?.pauseReason).toBe("limit");
+
+      const restarted = createStore();
+      await restarted.load(["alice"]);
+      // The saved backlog remains available even when the publisher removes it from RSS.
+      const shortenedFeed = missedFeed(27);
+      shortenedFeed.episodes = shortenedFeed.episodes.slice(0, 1);
+      shortenedFeed.episodes.push(...feed(1).episodes);
+      fetchFeed.mockResolvedValue(shortenedFeed);
+      for (let episode = 17; episode <= 24; episode += 1) {
+        read.add(`episode-${episode}`);
+      }
+      await restarted.check("alice");
+
+      expect(enqueue.mock.calls.map((call) => call[1].key)).toEqual([
+        "episode-17",
+        "episode-18",
+        "episode-19",
+        "episode-20",
+        "episode-21",
+        "episode-22",
+        "episode-23",
+        "episode-24",
+        "episode-25",
+        "episode-26",
+        "episode-27",
       ]);
       expect(restarted.list("alice")[0]?.pending).toEqual([]);
       expect(restarted.list("alice")[0]?.paused).toBe(false);
       await restarted.stop();
     },
   );
-  it("automatically fills freed capacity after a limit pause without exceeding ten", async () => {
+  it("automatically fills freed capacity after a limit pause without exceeding 15", async () => {
     const read = new Set<string>();
     outstanding.mockImplementation(
       (_username, ids: string[]) => ids.filter((id) => !read.has(id)).length,
@@ -363,11 +363,11 @@ describe("subscription limits", () => {
       options,
     );
     await store.check("alice");
-    fetchFeed.mockResolvedValue(feed(21));
+    fetchFeed.mockResolvedValue(feed(26));
 
     await Promise.all([store.check("alice"), store.check("alice")]);
 
-    expect(enqueue).toHaveBeenCalledTimes(10);
+    expect(enqueue).toHaveBeenCalledTimes(15);
     expect(store.list("alice")[0]).toMatchObject({
       paused: true,
       pauseReason: "limit",
@@ -377,7 +377,7 @@ describe("subscription limits", () => {
     );
     read.add("episode-12");
     await Promise.all([store.check("alice"), store.check("alice")]);
-    expect(enqueue).toHaveBeenCalledTimes(11);
+    expect(enqueue).toHaveBeenCalledTimes(16);
     const restarted = createStore();
     await restarted.load(["alice"]);
     expect(restarted.list("alice")[0]?.pauseReason).toBe("limit");
@@ -386,7 +386,7 @@ describe("subscription limits", () => {
 
     await restarted.check("alice");
 
-    expect(enqueue).toHaveBeenCalledTimes(12);
+    expect(enqueue).toHaveBeenCalledTimes(17);
     expect(restarted.list("alice")[0]?.paused).toBe(false);
     expect(restarted.list("alice")[0]?.pauseReason).toBeUndefined();
     const persisted = createStore();
@@ -399,7 +399,7 @@ describe("subscription limits", () => {
     const subscription = await store.follow("alice", feed(12), "none", options);
     await store.pause("alice", subscription.id, true);
     outstanding.mockImplementation(
-      (_username, ids: string[]) => 9 + ids.length,
+      (_username, ids: string[]) => 14 + ids.length,
     );
 
     await store.backfill("alice", subscription.id);
@@ -417,11 +417,11 @@ describe("subscription limits", () => {
   it("resumes only the account with capacity and retains pending work when processing is unavailable", async () => {
     await store.follow("alice", feed(12), "three", options);
     await store.follow("bob", feed(12), "three", options);
-    outstanding.mockReturnValue(10);
+    outstanding.mockReturnValue(15);
     await store.check("alice");
     await store.check("bob");
     outstanding.mockImplementation((username: string, ids: string[]) =>
-      username === "alice" ? 8 + ids.length : 10,
+      username === "alice" ? 13 + ids.length : 15,
     );
     enabled = false;
 
@@ -476,11 +476,11 @@ describe("subscription limits", () => {
   it("respects remaining capacity and manual pause for the latest-three offer", async () => {
     const subscription = await store.follow("alice", feed(12), "none", options);
     await store.pause("alice", subscription.id, true);
-    outstanding.mockReturnValue(9);
+    outstanding.mockReturnValue(14);
 
     expect(await store.backfill("alice", subscription.id)).toBe(1);
     expect(store.list("alice")[0]?.paused).toBe(true);
-    outstanding.mockReturnValue(10);
+    outstanding.mockReturnValue(15);
     await expect(store.backfill("alice", subscription.id)).rejects.toThrow(
       "series.errorLimit",
     );

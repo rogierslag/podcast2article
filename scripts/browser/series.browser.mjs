@@ -30,9 +30,9 @@ for (const language of ["nl", "en"]) {
             title: "The Science of Everyday Life",
             paused: true,
             pauseReason: "limit",
-            complete: 10,
+            complete: 15,
             processing: 0,
-            outstanding: 10,
+            outstanding: 15,
             pendingCount: 2,
             archiveCount: 0,
             failed: [],
@@ -152,9 +152,9 @@ for (const language of ["nl", "en"]) {
       title: "The Science of Everyday Life",
       paused: true,
       pauseReason: "limit",
-      complete: 10,
+      complete: 15,
       processing: 0,
-      outstanding: 10,
+      outstanding: 15,
       pendingCount: 10,
       archiveCount: 0,
       checkedAt: "2026-10-13T12:00:00Z",
@@ -211,7 +211,7 @@ for (const language of ["nl", "en"]) {
     await expect(warning).toContainText(
       language === "nl" ? "handmatig gepauzeerd" : "manually paused",
     );
-    subscription = { ...subscription, paused: false, outstanding: 9 };
+    subscription = { ...subscription, paused: false, outstanding: 14 };
     await page.reload();
     await expect(warning).toHaveCount(0);
     subscription = { ...subscription, pendingCount: 2 };
@@ -231,10 +231,10 @@ test.beforeEach(async ({ page }) => {
   });
 });
 for (const language of ["nl", "en"]) {
-  test(`series: controls allow nine outstanding episodes and stop at ten in ${language}`, async ({
+  test(`series: controls allow 14 outstanding episodes and stop at 15 in ${language}`, async ({
     page,
   }) => {
-    let outstanding = 8;
+    let outstanding = 13;
     await page.route("**/api/subscriptions", (route) =>
       route.fulfill({
         json: [
@@ -258,16 +258,16 @@ for (const language of ["nl", "en"]) {
     await expect(controls.nth(0)).toBeEnabled();
     await expect(controls.nth(1)).toBeEnabled();
 
-    outstanding = 9;
+    outstanding = 14;
     await page.reload();
     await expect(controls.nth(0)).toBeEnabled();
     await expect(controls.nth(1)).toBeEnabled();
     await expect(controls.nth(1)).toContainText("1");
     await expect(page.locator(".series-item")).toContainText(
-      language === "nl" ? "9 van maximaal 10" : "9 of at most 10",
+      language === "nl" ? "14 van maximaal 15" : "14 of at most 15",
     );
 
-    outstanding = 10;
+    outstanding = 15;
     await page.reload();
     await expect(controls.nth(0)).toBeDisabled();
     await expect(controls.nth(1)).toBeDisabled();
@@ -352,7 +352,7 @@ test("series: preview, backlog confirmation and pause/resume remain usable on de
   let followed = false;
   let paused = false;
   let submitted;
-  let outstanding = 10;
+  let outstanding = 15;
   await page.route("**/api/subscriptions**", async (route) => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
@@ -365,7 +365,7 @@ test("series: preview, backlog confirmation and pause/resume remain usable on de
       return route.fulfill({ json: preview });
     }
     if (pathname.endsWith("/backfill")) {
-      outstanding = 10;
+      outstanding = 15;
       paused = true;
       return route.fulfill({ status: 202, json: { count: 3 } });
     }
@@ -443,7 +443,7 @@ test("series: preview, backlog confirmation and pause/resume remain usable on de
     articleLength: "standard",
   });
   await expect(page.locator(".series-limit-note")).toContainText(
-    "Automatisch gepauzeerd bij 10",
+    "Automatisch gepauzeerd bij 15",
   );
   await expect(
     page.getByRole("button", { name: `Hervat: ${preview.title}`, exact: true }),
@@ -453,7 +453,7 @@ test("series: preview, backlog confirmation and pause/resume remain usable on de
     contentType: "image/png",
   });
   // Simulate reading three articles through the existing reader, then refresh the list.
-  outstanding = 7;
+  outstanding = 12;
   await page.reload();
   await page
     .getByRole("button", { name: `Hervat: ${preview.title}`, exact: true })
@@ -689,9 +689,9 @@ for (const language of ["nl", "en"]) {
             title: "StaffEng",
             paused: true,
             pauseReason: "limit",
-            complete: 7,
+            complete: 12,
             processing: 3,
-            outstanding: 10,
+            outstanding: 15,
             archiveCount: 3,
             pendingCount: 0,
             failed: [],

@@ -1,1 +1,1 @@
-export const subscriptionLimit = 10;
+export const subscriptionLimit = 15;
