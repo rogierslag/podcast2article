@@ -1,72 +1,92 @@
+import { lookup } from "node:dns";
+import { isIP, type LookupFunction } from "node:net";
+import ipaddr from "ipaddr.js";
+import { Agent } from "undici";
 import { DomainError } from "./errors.js";
-import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
 
-const PRIVATE_HOSTS = new Set(["localhost", "0.0.0.0", "::1"]);
-
-function isPrivateIp(address: string): boolean {
-  if (
-    address === "::1" ||
-    address.startsWith("fc") ||
-    address.startsWith("fd") ||
-    address.startsWith("fe80:")
-  ) {
-    return true;
-  }
-  if (!isIP(address.split("%", 1)[0] ?? address)) {
-    return false;
-  }
-  const parts = address.split(".").map(Number);
-  if (parts.length !== 4) {
-    return false;
-  }
-  return (
-    parts[0] === 10 ||
-    parts[0] === 127 ||
-    (parts[0] === 169 && parts[1] === 254) ||
-    (parts[0] === 172 && (parts[1] ?? 0) >= 16 && (parts[1] ?? 0) <= 31) ||
-    (parts[0] === 192 && parts[1] === 168) ||
-    parts[0] === 0
-  );
+function isPublicAddress(address: string): boolean {
+  return ipaddr.process(address).range() === "unicast";
 }
 
-export async function assertPublicUrl(value: string): Promise<URL> {
-  const url = new URL(value);
-  if (!["http:", "https:"].includes(url.protocol)) {
+// Validate the answers used by the socket so a second lookup cannot change the destination.
+const lookupPublic: LookupFunction = (hostname, options, callback) => {
+  lookup(hostname, { ...options, all: true }, (error, addresses) => {
+    if (error) {
+      callback(error, []);
+      return;
+    }
+    const first = addresses[0];
+    if (!first || addresses.some(({ address }) => !isPublicAddress(address))) {
+      callback(new DomainError("error.sourceAddress"), []);
+      return;
+    }
+    if (options.all) {
+      callback(null, addresses);
+    } else {
+      callback(null, first.address, first.family);
+    }
+  });
+};
+
+const dispatcher = new Agent({ connect: { lookup: lookupPublic } });
+
+type SourceOptions = Pick<RequestInit, "headers" | "signal">;
+
+function publicRequest(input: string, options: SourceOptions): Request {
+  const url = new URL(input);
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.username ||
+    url.password
+  ) {
     throw new DomainError("error.sourceProtocol");
   }
-  const hostname = url.hostname.toLowerCase();
-  if (PRIVATE_HOSTS.has(hostname) || hostname.endsWith(".local")) {
+  // IP literals bypass socket lookup and URL retains brackets around IPv6 addresses.
+  const hostname = url.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (
+    hostname === "localhost" ||
+    hostname.endsWith(".local") ||
+    (isIP(hostname) && !isPublicAddress(hostname))
+  ) {
     throw new DomainError("error.privateAddress");
   }
-  if (isIP(hostname)) {
-    if (isPrivateIp(hostname)) {
-      throw new DomainError("error.privateAddress");
-    }
-  } else {
-    const addresses = await lookup(hostname, { all: true });
-    if (
-      !addresses.length ||
-      addresses.some(({ address }) => isPrivateIp(address))
-    ) {
-      throw new DomainError("error.sourceAddress");
+  const headers = new Headers(options.headers);
+  const publicHeaders = new Headers();
+  for (const name of ["accept", "user-agent"]) {
+    const value = headers.get(name);
+    if (value !== null) {
+      publicHeaders.set(name, value);
     }
   }
-  return url;
+
+  return new Request(url, {
+    headers: publicHeaders,
+    credentials: "omit",
+    redirect: "manual",
+  });
 }
 
 export async function safeFetch(
   input: string,
-  init: RequestInit = {},
+  init: SourceOptions = {},
   redirects = 0,
 ): Promise<Response> {
-  const url = await assertPublicUrl(input);
-  const response = await fetch(url, {
-    ...init,
-    redirect: "manual",
+  const request = publicRequest(input, init);
+  const options = {
+    dispatcher,
     signal: init.signal ?? AbortSignal.timeout(30_000),
-  });
+  };
+  let response: Response;
+  try {
+    response = await fetch(request, options);
+  } catch (error) {
+    if (error instanceof Error && error.cause instanceof DomainError) {
+      throw error.cause;
+    }
+    throw error;
+  }
   if ([301, 302, 303, 307, 308].includes(response.status)) {
+    await response.body?.cancel();
     if (redirects >= 6) {
       throw new DomainError("error.sourceRedirectLimit");
     }
@@ -74,7 +94,11 @@ export async function safeFetch(
     if (!location) {
       throw new DomainError("error.redirectDestinationMissing");
     }
-    return safeFetch(new URL(location, url).toString(), init, redirects + 1);
+    return safeFetch(
+      new URL(location, request.url).toString(),
+      init,
+      redirects + 1,
+    );
   }
   return response;
 }
