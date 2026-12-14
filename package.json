@@ -56,7 +56,7 @@
     "vitest": "^4.1.12"
   },
   "resolutions": {
-    "minimatch": "^11.0.4",
+    "minimatch": "^11.0.8",
     "qs": "^6.17.0"
   },
   "packageManager": "yarn@1.22.22"
