@@ -327,19 +327,20 @@ export function validateArticleSources(
   return article;
 }
 
-const ARTICLE_LANGUAGE_NAMES: Record<string, string> = {
-  nl: "Dutch",
-  en: "English",
-  de: "German",
-  fr: "French",
-  es: "Spanish",
-};
+const ARTICLE_LANGUAGE_NAMES = new Map([
+  ["nl", "Dutch"],
+  ["en", "English"],
+  ["de", "German"],
+  ["fr", "French"],
+  ["es", "Spanish"],
+]);
 
 export function articleLanguageInstruction(language: string): string {
-  if (language === "auto") {
+  const name = ARTICLE_LANGUAGE_NAMES.get(language);
+  if (!name) {
     return "Detect the transcript's dominant language and write the entire article in that same language. Do not translate the source.";
   }
-  return `Write the entire article in ${ARTICLE_LANGUAGE_NAMES[language] ?? language}.`;
+  return `Write the entire article in ${name}.`;
 }
 
 export async function writeArticle(
