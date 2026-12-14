@@ -332,13 +332,19 @@ export function pdfDownloadName(
   title: string,
   language: UiLanguage = "nl",
 ): string {
-  const safeTitle = title
+  const normalized = title
     .normalize("NFKC")
     .replace(/[\u0000-\u001f<>:"/\\|?*]/g, " ")
     .replace(/\s+/g, " ")
-    .replace(/[. ]+$/g, "")
-    .trim()
-    .slice(0, 120);
+    .trim();
+  let end = normalized.length;
+  while (
+    end > 0 &&
+    (normalized[end - 1] === "." || normalized[end - 1] === " ")
+  ) {
+    end--;
+  }
+  const safeTitle = normalized.slice(0, Math.min(end, 120));
   return `${safeTitle || translate(language, "article.filename")}.pdf`;
 }
 
