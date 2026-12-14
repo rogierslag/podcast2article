@@ -977,7 +977,9 @@ app.get("/api/jobs/:id/pdf", async (request, response) => {
     return response.send(Buffer.from(pdf));
   } catch (error) {
     console.error(
-      `${new Date().toISOString()} ERROR PDF-export mislukt · job=${JSON.stringify(job.id)}`,
+      "%s ERROR PDF-export mislukt · job=%j",
+      new Date().toISOString(),
+      job.id,
       error,
     );
     return response.status(503).json({
