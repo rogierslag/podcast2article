@@ -15,6 +15,11 @@ describe("PDF download names", () => {
     );
   });
 
+  it("preserves internal dots and strips long trailing runs", () => {
+    const title = "Episode 1.2" + ". ".repeat(10000);
+    expect(pdfDownloadName(title)).toBe("Episode 1.2.pdf");
+  });
+
   it("falls back when the title contains no usable characters", () => {
     expect(pdfDownloadName("  ...  ")).toBe("artikel.pdf");
     expect(pdfDownloadName("  ...  ", "en")).toBe("article.pdf");
