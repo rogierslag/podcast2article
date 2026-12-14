@@ -45,6 +45,17 @@ afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
 });
 
+it.each([`../${job.id}`, `subdir/${job.id}`, `..\\${job.id}`])(
+  "rejects a path in job ID %s",
+  async (id) => {
+    await writeFile(file, JSON.stringify(job));
+
+    await expect(readStoredJob(directory, "owner", id)).rejects.toMatchObject({
+      code: "error.jobStorageUnavailable",
+    });
+  },
+);
+
 it.each([
   ["malformed JSON", "{"],
   ["unsupported schema version", { ...job, schemaVersion: 7 }],

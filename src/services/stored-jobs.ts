@@ -363,7 +363,7 @@ export async function readStoredJob(
   let contents: string;
   try {
     contents = await readFile(
-      path.join(directory, `${jobIdSchema.parse(id)}.json`),
+      path.join(directory, `${path.basename(jobIdSchema.parse(id))}.json`),
       "utf8",
     );
   } catch (error) {
