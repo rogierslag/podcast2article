@@ -398,6 +398,7 @@ function showProgress(job: ClientJob) {
   resultView.classList.add("hidden");
   articleReadingProgress.classList.add("hidden");
   progressView.classList.remove("hidden");
+  setActiveNavigation("/");
   $("#progress-kicker").textContent = t("processing.kicker");
   $("#progress-title").textContent =
     job.episode?.title || t("processing.title");
@@ -629,6 +630,7 @@ function renderResult(job: ClientJob) {
   landing.classList.add("hidden");
   articlesView.classList.add("hidden");
   resultView.classList.remove("hidden");
+  setActiveNavigation("/articles");
   articleReadingProgress.classList.remove("hidden");
   const episode = job.episode,
     article = job.article,
@@ -1346,6 +1348,7 @@ async function showArticles(showLoading = true) {
   resultView.classList.add("hidden");
   articleReadingProgress.classList.add("hidden");
   articlesView.classList.remove("hidden");
+  setActiveNavigation("/articles");
   if (showLoading) {
     $("#articles-content").innerHTML = html`
       <p class="articles-loading">${t("overview.loading")}</p>
@@ -1415,8 +1418,7 @@ function openArticleJob(jobId: string) {
   }
 }
 
-function showArticleRoute() {
-  const activePath = location.pathname.replace(/\/$/, "") || "/";
+function setActiveNavigation(activePath: "/" | "/articles") {
   document.querySelectorAll<HTMLElement>(".main-nav a").forEach((link) => {
     if (link.getAttribute("href") === activePath) {
       link.setAttribute("aria-current", "page");
@@ -1424,6 +1426,9 @@ function showArticleRoute() {
       link.removeAttribute("aria-current");
     }
   });
+}
+
+function showArticleRoute() {
   sourcePreview.close();
   readingView.cancel();
   stopNaturalReadingScroll();
@@ -1449,6 +1454,7 @@ function showArticleRoute() {
   articlesView.classList.add("hidden");
   articleReadingProgress.classList.add("hidden");
   landing.classList.remove("hidden");
+  setActiveNavigation("/");
   finishInitialLoad();
 }
 

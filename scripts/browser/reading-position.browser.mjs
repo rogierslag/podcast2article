@@ -322,3 +322,14 @@ for (const reader of ["owner", "shared"]) {
       .toBe(0);
   });
 }
+
+test("reading an article selects Articles in the main navigation", async ({
+  page,
+}) => {
+  await openOwner(page);
+  const current = page.locator('.main-nav a[aria-current="page"]');
+  await expect(current).toHaveAttribute("href", "/articles");
+
+  await page.locator(".nav .brand").click();
+  await expect(current).toHaveAttribute("href", "/");
+});
